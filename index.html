@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>DeliveryPlus — Panel de Cuentas y Mapa en Vivo</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DeliveryPlus PRO — Panel & GPS</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --bg: #07090d;
@@ -17,1189 +17,804 @@
       --emerald: #10b981;
       --gold: #f59e0b;
       --danger: #ef4444;
-      --blue: #1a73e8;
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-    html, body {
+    body {
       margin: 0;
-      padding: 0;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      min-height: 100%;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
     }
 
-    /* Login */
-    #login-screen {
-      min-height: 100dvh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px 16px;
-      background: radial-gradient(circle at 50% 0%, rgba(0, 240, 208, 0.14), transparent 55%), var(--bg);
-    }
-
-    .login-card {
-      width: 100%;
-      max-width: 420px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 28px 22px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    .brand-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      background: rgba(0, 240, 208, 0.12);
-      border: 1px solid rgba(0, 240, 208, 0.35);
-      display: grid;
-      place-items: center;
-      color: var(--turquoise);
-    }
-
-    .brand h1 { margin: 0; font-size: 1.25rem; display: flex; align-items: center; gap: 8px; }
-    .badge-pro {
-      font-size: 0.68rem;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(245, 158, 11, 0.18);
-      color: var(--gold);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-    }
-    .brand p { margin: 2px 0 0; font-size: 0.82rem; color: var(--muted); }
-
-    .field { margin-bottom: 14px; }
-    .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
-    .input-wrap { position: relative; display: flex; align-items: center; }
-
-    input, select {
-      width: 100%;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 0.95rem;
-      outline: none;
-    }
-    input:focus, select:focus { border-color: var(--turquoise); }
-
-    .eye-btn {
-      position: absolute;
-      right: 10px;
-      background: none;
-      border: none;
-      color: var(--muted);
-      font-size: 0.85rem;
-      cursor: pointer;
-      padding: 4px 6px;
-    }
-
-    .check-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.86rem;
-      color: var(--muted);
-      margin-bottom: 16px;
-    }
-    .check-row input { width: auto; }
-
-    .btn-primary {
-      width: 100%;
-      background: var(--turquoise);
-      color: #041012;
-      border: none;
-      border-radius: 13px;
-      padding: 13px 16px;
-      font-weight: 700;
-      font-size: 0.98rem;
-      cursor: pointer;
-    }
-
-    .btn-demo {
-      width: 100%;
-      margin-top: 10px;
-      background: transparent;
-      color: var(--gold);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      border-radius: 13px;
-      padding: 11px 14px;
-      font-weight: 600;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
-
-    .error-msg {
-      margin-top: 10px;
-      color: #fca5a5;
-      font-size: 0.84rem;
-      min-height: 18px;
-    }
-
-    /* App Shell */
-    #app-shell {
+    /* Vistas principales */
+    .view {
       display: none;
-      min-height: 100dvh;
-      padding-bottom: calc(86px + var(--safe-bottom));
-    }
-
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 500;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      background: rgba(10, 14, 20, 0.92);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .topbar-title { font-weight: 700; font-size: 1rem; }
-    .topbar-sub { font-size: 0.74rem; color: var(--muted); }
-
-    .chip-btn {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 7px 11px;
-      font-size: 0.8rem;
-      cursor: pointer;
-    }
-
-    .container {
-      max-width: 680px;
+      min-height: 100vh;
+      padding: 18px 16px 96px;
+      max-width: 720px;
       margin: 0 auto;
-      padding: 14px;
     }
 
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    .view.active {
+      display: block;
+    }
 
+    /* Tarjetas y superficies */
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 12px;
+      padding: 18px;
+      margin-bottom: 14px;
     }
 
-    .card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .status-pill {
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
       color: var(--muted);
-    }
-    .status-pill.on {
-      background: rgba(16, 185, 129, 0.16);
-      color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.35);
+      font-weight: 700;
     }
 
-    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
-    .btn-sec {
-      flex: 1;
+    .badge-pro {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gold);
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      margin-left: 6px;
+    }
+
+    .pill-status {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .pill-status.connected {
+      color: var(--emerald);
+      border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .pill-summary {
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: var(--emerald);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    /* Botones */
+    .btn {
+      border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 10px;
-      font-size: 0.86rem;
+      border-radius: 13px;
+      padding: 12px 15px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-    }
-    .btn-emerald {
-      flex: 1;
-      background: rgba(16, 185, 129, 0.18);
-      color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      border-radius: 11px;
-      padding: 10px;
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.15);
-      color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      border-radius: 11px;
-      padding: 10px 14px;
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease, border-color 0.15s ease;
     }
 
-    .platform-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-    .ptab {
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 13px;
+      border-radius: 11px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--emerald), var(--turquoise));
+      color: #041012;
+      border: none;
+      font-weight: 700;
+    }
+
+    .btn-emerald-soft {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--emerald);
+    }
+
+    .btn-danger-soft {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .row > * {
       flex: 1;
-      padding: 10px 8px;
+    }
+
+    /* Header del dashboard */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .topbar-title {
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+    }
+
+    .topbar-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Plataformas */
+    .platform-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .platform-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      flex: 0 0 46px;
+    }
+
+    .platform-name {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .platform-meta {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .platform-zone {
+      font-size: 12px;
+      color: var(--turquoise);
+      margin-top: 4px;
+    }
+
+    /* Formularios */
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--surface-2);
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 0.84rem;
-      cursor: pointer;
+      color: var(--text);
+      font-size: 15px;
+      margin-bottom: 14px;
     }
-    .ptab.active {
-      color: #041012;
-      background: var(--turquoise);
+
+    input:focus, select:focus {
+      outline: none;
       border-color: var(--turquoise);
     }
 
-    /* Map Tab */
-    .map-shell {
-      position: relative;
-      height: calc(100dvh - 165px);
-      min-height: 430px;
-      border-radius: 20px;
+    /* Sub-pestañas dentro del panel */
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Mapa */
+    #map {
+      width: 100%;
+      height: 360px;
+      border-radius: 14px;
       overflow: hidden;
       border: 1px solid var(--border);
-      background: #121720;
-    }
-    #map { width: 100%; height: 100%; }
-
-    .map-filter-night .leaflet-tile-pane {
-      filter: invert(100%) hue-rotate(180deg) brightness(0.92) contrast(1.06);
+      margin-bottom: 12px;
     }
 
-    .map-top-bar {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      right: 10px;
-      z-index: 600;
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      pointer-events: none;
-    }
-    .map-pill {
-      pointer-events: auto;
-      background: rgba(15, 19, 26, 0.9);
-      backdrop-filter: blur(8px);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 8px 12px;
-      font-size: 0.78rem;
-      flex: 1;
-    }
-    .map-speed {
-      pointer-events: auto;
-      background: rgba(15, 19, 26, 0.9);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 8px 12px;
-      text-align: right;
-      font-size: 0.75rem;
-    }
-    .map-speed strong { display: block; color: var(--turquoise); font-size: 0.95rem; }
-
-    .map-banner {
-      position: absolute;
-      top: 66px;
-      left: 10px;
-      right: 10px;
-      z-index: 600;
+    /* Barra inferior */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 19, 26, 0.94);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
       display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: rgba(30, 18, 16, 0.94);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fde68a;
-      border-radius: 12px;
-      padding: 8px 12px;
-      font-size: 0.78rem;
-    }
-    .map-banner button {
-      background: var(--gold);
-      color: #111;
-      border: none;
-      border-radius: 8px;
-      padding: 5px 9px;
-      font-weight: 700;
-      font-size: 0.75rem;
-      cursor: pointer;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      z-index: 900;
     }
 
-    .map-controls {
-      position: absolute;
-      right: 10px;
-      bottom: 54px;
-      z-index: 600;
+    .bottom-nav.visible {
+      display: grid;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
       display: flex;
       flex-direction: column;
-      gap: 8px;
-    }
-    .fab {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: rgba(15, 19, 26, 0.92);
-      color: var(--text);
-      font-size: 1rem;
-      font-weight: 700;
-      display: grid;
-      place-items: center;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 2px;
+      border-radius: 12px;
       cursor: pointer;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
     }
-    .fab.locate { color: #60a5fa; }
-    .fab-pill {
-      border-radius: 999px;
-      width: auto;
-      padding: 0 13px;
-      font-size: 0.78rem;
-      background: rgba(0, 240, 208, 0.16);
+
+    .nav-btn.active {
       color: var(--turquoise);
-      border-color: rgba(0, 240, 208, 0.4);
-    }
-
-    .map-bottom-meta {
-      position: absolute;
-      left: 10px;
-      bottom: 10px;
-      z-index: 600;
-      background: rgba(15, 19, 26, 0.88);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 5px 10px;
-      font-size: 0.72rem;
-      color: var(--muted);
-    }
-
-    /* Google Maps blue dot */
-    .gmaps-dot {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: var(--blue);
-      border: 3px solid #ffffff;
-      box-shadow: 0 0 0 7px rgba(26, 115, 232, 0.28);
+      background: rgba(0, 240, 208, 0.09);
     }
 
     /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 2000;
       background: rgba(0, 0, 0, 0.72);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
+      z-index: 1200;
     }
-    .modal-backdrop.open { display: flex; }
-    .modal-card {
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
       width: 100%;
       max-width: 440px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 18px;
-    }
-    .search-results {
-      margin-top: 8px;
-      max-height: 180px;
-      overflow: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .search-item {
-      text-align: left;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 0.8rem;
-      cursor: pointer;
-    }
-
-    /* Bottom Nav */
-    .bottom-nav {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 9999;
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      background: rgba(11, 15, 22, 0.96);
-      backdrop-filter: blur(14px);
-      border-top: 1px solid var(--border);
-      padding: 6px 6px calc(6px + var(--safe-bottom));
-    }
-    .nav-btn {
-      background: none;
-      border: none;
-      color: var(--muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      padding: 6px 2px;
-      border-radius: 12px;
-      font-size: 0.7rem;
-      cursor: pointer;
-    }
-    .nav-btn.active {
-      color: var(--turquoise);
-      background: rgba(0, 240, 208, 0.1);
-      font-weight: 700;
+      border-radius: 18px;
+      padding: 20px;
     }
 
     .toast {
       position: fixed;
+      top: 16px;
       left: 50%;
-      bottom: calc(82px + var(--safe-bottom));
-      transform: translateX(-50%);
-      z-index: 10000;
-      background: #111827;
+      transform: translateX(-50%) translateY(-120%);
+      background: var(--surface-2);
+      border: 1px solid var(--turquoise);
       color: var(--text);
-      border: 1px solid rgba(0, 240, 208, 0.35);
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 0.8rem;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 1500;
+      transition: transform 0.25s ease;
     }
-    .toast.show { opacity: 1; }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
   </style>
 </head>
 <body>
-  <!-- LOGIN -->
-  <section id="login-screen">
-    <div class="login-card">
-      <div class="brand">
-        <div class="brand-icon">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 2v4M8 6h8a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3Z"/>
-            <circle cx="9.5" cy="12.5" r="1.2" fill="currentColor"/>
-            <circle cx="14.5" cy="12.5" r="1.2" fill="currentColor"/>
-          </svg>
-        </div>
-        <div>
-          <h1>DeliveryPlus <span class="badge-pro">PRO</span></h1>
-          <p>Spark Driver • DoorDash • Uber Eats</p>
-        </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- =========================================================
+       VISTA 1: LANDING / PÁGINA PRINCIPAL
+       ========================================================= -->
+  <section id="view-landing" class="view active">
+    <div class="topbar">
+      <div class="topbar-title">
+        DeliveryPlus <span class="badge-pro">PRO</span>
       </div>
+      <button class="btn btn-sm btn-primary" onclick="goToView('login')">Iniciar sesión</button>
+    </div>
 
-      <h2 style="margin:0 0 4px;font-size:1.1rem;">Iniciar Sesión</h2>
-      <p style="margin:0 0 16px;color:var(--muted);font-size:0.84rem;">Ingresa tus credenciales para acceder al panel.</p>
-
-      <div class="field">
-        <label for="login-user">Correo o Usuario</label>
-        <input id="login-user" type="text" autocomplete="username" placeholder="conductor@correo.com" />
+    <div class="card" style="padding: 26px 20px;">
+      <div class="eyebrow" style="color: var(--gold); margin-bottom: 10px;">
+        Telemetría &amp; Operaciones para Conductores
       </div>
-
-      <div class="field">
-        <label for="login-pass">Contraseña</label>
-        <div class="input-wrap">
-          <input id="login-pass" type="password" autocomplete="current-password" placeholder="••••••••" />
-          <button type="button" class="eye-btn" id="toggle-login-pass">Ver</button>
-        </div>
+      <h1 style="margin: 0 0 12px; font-size: 29px; line-height: 1.15;">
+        Tu centro de control para repartos y GPS en tiempo real
+      </h1>
+      <p style="margin: 0 0 22px; color: var(--muted); line-height: 1.55; font-size: 15px;">
+        Centraliza <strong>Spark Driver</strong>, <strong>DoorDash</strong> y <strong>Uber Eats</strong>,
+        consulta tu ubicación exacta sobre HTTPS y guarda tus reglas de trabajo en el navegador.
+      </p>
+      <div class="row">
+        <button class="btn btn-primary" onclick="goToView('login')">Iniciar sesión</button>
+        <button class="btn" onclick="openApp('Invitado')">Probar panel</button>
       </div>
+    </div>
 
-      <label class="check-row">
-        <input type="checkbox" id="login-remember" checked />
-        Recordarme en este teléfono
-      </label>
-
-      <button type="button" class="btn-primary" id="btn-login">Entrar al Panel</button>
-      <button type="button" class="btn-demo" id="btn-demo">Usar Cuenta Demo</button>
-      <div class="error-msg" id="login-error"></div>
+    <div class="card">
+      <div class="eyebrow" style="margin-bottom: 12px;">Plataformas compatibles</div>
+      <div id="landing-logos" class="row"></div>
     </div>
   </section>
 
-  <!-- APP SHELL -->
-  <div id="app-shell">
-    <header class="topbar">
+  <!-- =========================================================
+       VISTA 2: LOGIN
+       ========================================================= -->
+  <section id="view-login" class="view">
+    <div class="card">
+      <button class="btn btn-sm" style="margin-bottom: 16px;" onclick="goToView('landing')">← Volver al inicio</button>
+      <div class="eyebrow" style="color: var(--turquoise); margin-bottom: 6px;">Acceso Seguro</div>
+      <h2 style="margin: 0 0 6px; font-size: 24px;">Iniciar sesión</h2>
+      <p style="margin: 0 0 18px; color: var(--muted); font-size: 14px;">
+        Ingresa tu identificador de conductor para abrir DeliveryPlus PRO.
+      </p>
+
+      <form onsubmit="handleLogin(event)">
+        <label for="login-user">Usuario o correo</label>
+        <input id="login-user" type="text" required placeholder="Ej. Josejdjs" autocomplete="username" />
+
+        <label for="login-pass">Contraseña</label>
+        <input id="login-pass" type="password" required placeholder="••••••••" autocomplete="current-password" />
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Entrar al dashboard</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VISTA 3: DASHBOARD PRIVADO
+       ========================================================= -->
+  <section id="view-app" class="view">
+    <div class="topbar">
       <div>
         <div class="topbar-title">DeliveryPlus <span class="badge-pro">PRO</span></div>
-        <div class="topbar-sub" id="session-label">Sesión activa</div>
+        <div id="session-label" class="topbar-sub">Sesión: Invitado</div>
       </div>
-      <div style="display:flex;gap:8px;">
-        <button type="button" class="chip-btn" id="top-map-btn">Mapa</button>
-        <button type="button" class="chip-btn" id="top-logout-btn">Salir</button>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-sm" onclick="goToView('landing')">Inicio</button>
+        <button class="btn btn-sm btn-danger-soft" onclick="logout()">Salir</button>
       </div>
-    </header>
+    </div>
 
-    <main class="container">
-      <!-- CUENTAS -->
-      <section class="tab-panel active" id="tab-cuentas">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <div style="font-size:0.74rem;color:var(--muted);letter-spacing:0.06em;">RESUMEN DE PLATAFORMAS</div>
-              <div style="font-size:0.9rem;color:var(--muted);margin-top:4px;">Administra tus cuentas y activa el mapa en vivo.</div>
-            </div>
-            <span class="status-pill on" id="connected-count">0 / 3 Conectadas</span>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn-emerald" id="quick-open-map">Abrir Mapa en Vivo</button>
-          </div>
-        </div>
-        <div id="accounts-list"></div>
-      </section>
-
-      <!-- MAPA -->
-      <section class="tab-panel" id="tab-mapa">
-        <div class="map-shell" id="map-shell">
-          <div id="map"></div>
-
-          <div class="map-top-bar">
-            <div class="map-pill">
-              <div style="display:flex;align-items:center;gap:6px;">
-                <span id="gps-dot" style="width:9px;height:9px;border-radius:50%;background:var(--gold);display:inline-block;"></span>
-                <strong id="gps-status">Buscando fijación exacta (≤15m)</strong>
-              </div>
-              <div id="gps-coords" style="color:var(--muted);font-size:0.72rem;margin-top:2px;">Esperando señal GPS...</div>
-            </div>
-            <div class="map-speed">
-              <span>VEL.</span>
-              <strong id="gps-speed">0 km/h</strong>
+    <!-- TAB: CUENTAS -->
+    <div id="tab-cuentas" class="tab-panel active">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+          <div>
+            <div class="eyebrow">Resumen de plataformas</div>
+            <div style="color:var(--muted); font-size:14px; margin-top:4px;">
+              Administra tus cuentas y activa el mapa en vivo.
             </div>
           </div>
-
-          <div class="map-banner" id="gps-banner">
-            <span id="gps-banner-text">Permiso GPS denegado. Usa Refinar GPS o Fijar pin.</span>
-            <button type="button" id="banner-fix-btn">Fijar pin</button>
-          </div>
-
-          <div class="map-controls">
-            <button type="button" class="fab" id="layer-btn" title="Cambiar capa">Capas</button>
-            <button type="button" class="fab" id="zoom-in-btn" title="Acercar">+</button>
-            <button type="button" class="fab" id="zoom-out-btn" title="Alejar">−</button>
-            <button type="button" class="fab fab-pill" id="refine-gps-btn">Refinar GPS</button>
-            <button type="button" class="fab" id="open-pin-modal-btn" title="Fijar pin">Pin</button>
-            <button type="button" class="fab locate" id="locate-btn" title="Centrar en mi ubicación">◎</button>
-          </div>
-
-          <div class="map-bottom-meta" id="gps-meta">Precisión: esperando • 0 muestras</div>
+          <div id="connected-counter" class="pill-summary">0 / 3<br>Conectadas</div>
         </div>
-      </section>
-
-      <!-- CREDENCIALES -->
-      <section class="tab-panel" id="tab-credenciales">
-        <div class="platform-tabs" id="cred-platform-tabs">
-          <button type="button" class="ptab active" data-platform="spark">Spark Driver</button>
-          <button type="button" class="ptab" data-platform="doordash">DoorDash</button>
-          <button type="button" class="ptab" data-platform="uber">Uber Eats</button>
-        </div>
-        <div class="card">
-          <h3 id="cred-title" style="margin:0 0 12px;">Credenciales — Spark Driver</h3>
-          <div class="field">
-            <label for="cred-user">Correo o Teléfono</label>
-            <input id="cred-user" type="text" placeholder="usuario@plataforma.com" />
-          </div>
-          <div class="field">
-            <label for="cred-pass">Contraseña</label>
-            <div class="input-wrap">
-              <input id="cred-pass" type="password" placeholder="••••••••" />
-              <button type="button" class="eye-btn" id="toggle-cred-pass">Ver</button>
-            </div>
-          </div>
-          <div class="field">
-            <label for="cred-zone">Zona o ID de Conductor</label>
-            <input id="cred-zone" type="text" placeholder="Ej. Rubio / Táchira o ID-4821" />
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn-primary" id="save-cred-btn">Guardar y Conectar</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- REGLAS -->
-      <section class="tab-panel" id="tab-reglas">
-        <div class="platform-tabs" id="rule-platform-tabs">
-          <button type="button" class="ptab active" data-platform="spark">Spark Driver</button>
-          <button type="button" class="ptab" data-platform="doordash">DoorDash</button>
-          <button type="button" class="ptab" data-platform="uber">Uber Eats</button>
-        </div>
-        <div class="card">
-          <h3 id="rule-title" style="margin:0 0 12px;">Reglas — Spark Driver</h3>
-          <div class="field">
-            <label for="rule-min-pay">Pago mínimo ($)</label>
-            <input id="rule-min-pay" type="number" step="0.5" min="0" />
-          </div>
-          <div class="field">
-            <label for="rule-min-ratio">Mínimo por milla ($/mi)</label>
-            <input id="rule-min-ratio" type="number" step="0.1" min="0" />
-          </div>
-          <div class="field">
-            <label for="rule-max-miles">Distancia máxima (mi)</label>
-            <input id="rule-max-miles" type="number" step="0.5" min="0" />
-          </div>
-          <div class="field">
-            <label for="rule-stores">Tiendas o zonas preferidas</label>
-            <input id="rule-stores" type="text" placeholder="Walmart, Sam's, Centro..." />
-          </div>
-          <label class="check-row">
-            <input type="checkbox" id="rule-auto-reject" />
-            Marcar automáticamente ofertas bajo el umbral
-          </label>
-          <button type="button" class="btn-primary" id="save-rule-btn">Guardar Reglas</button>
-        </div>
-      </section>
-
-      <!-- AJUSTES -->
-      <section class="tab-panel" id="tab-ajustes">
-        <div class="card">
-          <h3 style="margin:0 0 8px;">Sesión y Datos</h3>
-          <p style="margin:0 0 14px;color:var(--muted);font-size:0.88rem;" id="settings-user">Usuario: —</p>
-          <div class="btn-row">
-            <button type="button" class="btn-danger" id="clear-data-btn">Borrar Datos</button>
-            <button type="button" class="btn-sec" id="settings-logout-btn">Cerrar Sesión</button>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <nav class="bottom-nav">
-      <button type="button" class="nav-btn active" data-tab="cuentas"><span>▦</span><span>Cuentas</span></button>
-      <button type="button" class="nav-btn" data-tab="mapa"><span>◎</span><span>Mapa</span></button>
-      <button type="button" class="nav-btn" data-tab="credenciales"><span>⚿</span><span>Credenc.</span></button>
-      <button type="button" class="nav-btn" data-tab="reglas"><span>⚙</span><span>Reglas</span></button>
-      <button type="button" class="nav-btn" data-tab="ajustes"><span>☰</span><span>Ajustes</span></button>
-    </nav>
-  </div>
-
-  <!-- MODAL FIJAR PIN -->
-  <div class="modal-backdrop" id="pin-modal">
-    <div class="modal-card">
-      <h3 style="margin:0 0 10px;">Fijar ubicación exacta</h3>
-      <div class="field">
-        <label for="pin-search">Buscar dirección o lugar</label>
-        <div style="display:flex;gap:8px;">
-          <input id="pin-search" type="text" placeholder="Ej. Rubio Táchira, Avenida Principal" />
-          <button type="button" class="chip-btn" id="pin-search-btn">Buscar</button>
-        </div>
-        <div class="search-results" id="pin-results"></div>
+        <button class="btn btn-emerald-soft" style="width:100%;" onclick="switchTab('mapa')">
+          Abrir Mapa en Vivo
+        </button>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <div class="field">
-          <label for="pin-lat">Latitud</label>
-          <input id="pin-lat" type="number" step="0.000001" placeholder="7.701100" />
+
+      <div id="platforms-list"></div>
+    </div>
+
+    <!-- TAB: MAPA -->
+    <div id="tab-mapa" class="tab-panel">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div>
+            <div class="eyebrow">Geolocalización GPS</div>
+            <div id="gps-status" style="font-size:14px; color:var(--muted); margin-top:3px;">Listo para rastrear</div>
+          </div>
+          <button id="btn-gps" class="btn btn-sm btn-primary" onclick="toggleGPS()">Activar GPS</button>
         </div>
-        <div class="field">
-          <label for="pin-lng">Longitud</label>
-          <input id="pin-lng" type="number" step="0.000001" placeholder="-72.355600" />
+        <div id="map"></div>
+        <div id="gps-coords" class="topbar-sub">Lat: -- | Lng: -- | Precisión: --</div>
+      </div>
+    </div>
+
+    <!-- TAB: CREDENCIALES -->
+    <div id="tab-credenciales" class="tab-panel">
+      <div class="card">
+        <div class="eyebrow" style="margin-bottom:8px;">Credenciales locales</div>
+        <p style="color:var(--muted); font-size:14px; margin:0 0 14px;">
+          Las notas y alias de cuenta se guardan únicamente en este dispositivo (<code>localStorage</code>).
+        </p>
+        <div id="credentials-summary"></div>
+      </div>
+    </div>
+
+    <!-- TAB: REGLAS -->
+    <div id="tab-reglas" class="tab-panel">
+      <div class="card">
+        <div class="eyebrow" style="margin-bottom:8px;">Reglas de despacho</div>
+        <label for="rule-min-payout">Pago mínimo por entrega (USD / COP)</label>
+        <input id="rule-min-payout" type="number" step="0.5" placeholder="Ej. 8.50" />
+        <label for="rule-min-per-mile">Mínimo por milla / km</label>
+        <input id="rule-min-per-mile" type="number" step="0.1" placeholder="Ej. 1.80" />
+        <button class="btn btn-primary" style="width:100%;" onclick="saveRules()">Guardar reglas</button>
+      </div>
+    </div>
+
+    <!-- TAB: AJUSTES -->
+    <div id="tab-ajustes" class="tab-panel">
+      <div class="card">
+        <div class="eyebrow" style="margin-bottom:8px;">Ajustes de sesión</div>
+        <p style="color:var(--muted); font-size:14px; margin:0 0 14px;">
+          Dominio activo: <strong>deliveryplus.vip</strong> · HTTPS habilitado.
+        </p>
+        <button class="btn btn-danger-soft" style="width:100%;" onclick="resetLocalData()">
+          Restablecer datos locales
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BARRA INFERIOR -->
+  <nav id="bottom-nav" class="bottom-nav">
+    <button class="nav-btn active" data-tab="cuentas" onclick="switchTab('cuentas')">
+      <span>●</span><span>Cuentas</span>
+    </button>
+    <button class="nav-btn" data-tab="mapa" onclick="switchTab('mapa')">
+      <span>◎</span><span>Mapa</span>
+    </button>
+    <button class="nav-btn" data-tab="credenciales" onclick="switchTab('credenciales')">
+      <span>◫</span><span>Credenc.</span>
+    </button>
+    <button class="nav-btn" data-tab="reglas" onclick="switchTab('reglas')">
+      <span>⚙</span><span>Reglas</span>
+    </button>
+    <button class="nav-btn" data-tab="ajustes" onclick="switchTab('ajustes')">
+      <span>☰</span><span>Ajustes</span>
+    </button>
+  </nav>
+
+  <!-- MODAL CONFIGURAR PLATAFORMA -->
+  <div id="config-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="eyebrow" style="margin-bottom:4px;">Configurar plataforma</div>
+      <h3 id="modal-platform-title" style="margin:0 0 14px;">Plataforma</h3>
+      <form onsubmit="savePlatformConfig(event)">
+        <input type="hidden" id="modal-platform-id" />
+        <label for="modal-alias">Alias / Correo de cuenta</label>
+        <input id="modal-alias" type="text" placeholder="Ej. conductor@correo.com" />
+        <label for="modal-zone">Zona asignada</label>
+        <input id="modal-zone" type="text" placeholder="Ej. Centro / Zona Norte" />
+        <div class="row">
+          <button type="button" class="btn" onclick="closeConfigModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
         </div>
-      </div>
-      <div class="btn-row">
-        <button type="button" class="btn-sec" id="pin-cancel-btn">Cancelar</button>
-        <button type="button" class="btn-primary" id="pin-apply-btn">Aplicar Pin</button>
-      </div>
+      </form>
     </div>
   </div>
 
-  <div class="toast" id="toast"></div>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    (function () {
-      const PLATFORMS = {
-        spark: { name: "Spark Driver", color: "#2563eb" },
-        doordash: { name: "DoorDash", color: "#dc2626" },
-        uber: { name: "Uber Eats", color: "#16a34a" }
-      };
+    const STORAGE_KEY = 'deliveryplus_state_v1';
 
-      const memStore = new Map();
-      const store = {
-        get(k) {
-          try { return window.localStorage.getItem(k); } catch (_) { return memStore.get(k) ?? null; }
-        },
-        set(k, v) {
-          try { window.localStorage.setItem(k, v); } catch (_) {}
-          memStore.set(k, v);
-        },
-        remove(k) {
-          try { window.localStorage.removeItem(k); } catch (_) {}
-          memStore.delete(k);
-        }
-      };
+    const SVG_LOGOS = {
+      spark: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#f59e0b"/>
+      </svg>`,
+      doordash: `<svg width="28" height="18" viewBox="0 0 26 16" fill="none" aria-hidden="true">
+        <path d="M23.5 2.2C22.3 0.8 20.5 0 18.5 0H1L3.3 4.6H17.6C18.7 4.6 19.6 5.5 19.6 6.6C19.6 7.7 18.7 8.6 17.6 8.6H8.2L10.5 13.2H17.8C22.6 13.2 26 9.9 26 5.8C26 4.4 25.1 3.1 23.5 2.2Z" fill="#ef4444"/>
+      </svg>`,
+      ubereats: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" stroke="#10b981" stroke-width="2.4"/>
+        <path d="M8 12H16M16 12L13 9M16 12L13 15" stroke="#00f0d0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`
+    };
 
-      const defaultState = () => ({
-        user: "",
-        loggedIn: false,
-        activeCredPlatform: "spark",
-        activeRulePlatform: "spark",
-        accounts: {
-          spark: { user: "", pass: "", zone: "", connected: false, active: false },
-          doordash: { user: "", pass: "", zone: "", connected: false, active: false },
-          uber: { user: "", pass: "", zone: "", connected: false, active: false }
-        },
-        rules: {
-          spark: { minPay: 18, minRatio: 1.5, maxMiles: 12, stores: "", autoReject: true },
-          doordash: { minPay: 7, minRatio: 1.6, maxMiles: 8, stores: "", autoReject: true },
-          uber: { minPay: 8, minRatio: 1.5, maxMiles: 9, stores: "", autoReject: true }
-        }
+    const DEFAULT_STATE = {
+      sessionUser: null,
+      rules: { minPayout: '', minPerMile: '' },
+      platforms: [
+        { id: 'spark', name: 'Spark Driver', alias: '', zone: '', connected: false },
+        { id: 'doordash', name: 'DoorDash', alias: '', zone: '', connected: false },
+        { id: 'ubereats', name: 'Uber Eats', alias: '', zone: '', connected: false }
+      ]
+    };
+
+    let state = loadState();
+    let mapInstance = null;
+    let userMarker = null;
+    let watchId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          rules: { ...DEFAULT_STATE.rules, ...(parsed.rules || {}) },
+          platforms: DEFAULT_STATE.platforms.map(def => {
+            const saved = (parsed.platforms || []).find(p => p.id === def.id);
+            return saved ? { ...def, ...saved } : def;
+          })
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function goToView(viewName) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${viewName}`).classList.add('active');
+      document.getElementById('bottom-nav').classList.toggle('visible', viewName === 'app');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById('login-user').value.trim() || 'Conductor';
+      state.sessionUser = user;
+      saveState();
+      openApp(user);
+      showToast(`Sesión iniciada como ${user}`);
+    }
+
+    function openApp(userLabel) {
+      document.getElementById('session-label').textContent = `Sesión: ${userLabel || state.sessionUser || 'Invitado'}`;
+      goToView('app');
+      renderAll();
+    }
+
+    function logout() {
+      stopGPS();
+      state.sessionUser = null;
+      saveState();
+      goToView('landing');
+      showToast('Sesión cerrada');
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`tab-${tabName}`).classList.add('active');
+
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabName);
       });
 
-      let state = loadState();
-      let entering = false;
-
-      function loadState() {
-        try {
-          const raw = store.get("dp_state_v1");
-          if (!raw) return defaultState();
-          const parsed = JSON.parse(raw);
-          return Object.assign(defaultState(), parsed, {
-            accounts: Object.assign(defaultState().accounts, parsed.accounts || {}),
-            rules: Object.assign(defaultState().rules, parsed.rules || {})
-          });
-        } catch (_) {
-          return defaultState();
-        }
+      if (tabName === 'mapa') {
+        initMapIfNeeded();
+        setTimeout(() => mapInstance && mapInstance.invalidateSize(), 120);
       }
+    }
 
-      function saveState() {
-        store.set("dp_state_v1", JSON.stringify(state));
-      }
+    function renderLandingLogos() {
+      const box = document.getElementById('landing-logos');
+      box.innerHTML = state.platforms.map(p => `
+        <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:14px; padding:12px; text-align:center;">
+          <div style="display:flex; justify-content:center; margin-bottom:6px;">${SVG_LOGOS[p.id]}</div>
+          <div style="font-size:12px; font-weight:600;">${p.name}</div>
+        </div>
+      `).join('');
+    }
 
-      function showToast(msg) {
-        const el = document.getElementById("toast");
-        el.textContent = msg;
-        el.classList.add("show");
-        clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
-      }
+    function renderPlatforms() {
+      const connectedCount = state.platforms.filter(p => p.connected).length;
+      document.getElementById('connected-counter').innerHTML = `${connectedCount} / ${state.platforms.length}<br>Conectadas`;
 
-      function enterApp(username, remember) {
-        if (entering) return;
-        entering = true;
-        try {
-          state.user = username || "Conductor Demo";
-          state.loggedIn = true;
-          if (remember) saveState();
-          document.getElementById("login-screen").style.display = "none";
-          document.getElementById("app-shell").style.display = "block";
-          renderAll();
-          switchTab("cuentas");
-        } finally {
-          entering = false;
-        }
-      }
-
-      function logout() {
-        state.loggedIn = false;
-        saveState();
-        stopGps();
-        document.getElementById("app-shell").style.display = "none";
-        document.getElementById("login-screen").style.display = "flex";
-      }
-
-      // Login bindings
-      document.getElementById("toggle-login-pass").addEventListener("click", () => {
-        const inp = document.getElementById("login-pass");
-        const isPass = inp.type === "password";
-        inp.type = isPass ? "text" : "password";
-        document.getElementById("toggle-login-pass").textContent = isPass ? "Ocultar" : "Ver";
-      });
-
-      document.getElementById("btn-login").addEventListener("click", () => {
-        const user = document.getElementById("login-user").value.trim();
-        const pass = document.getElementById("login-pass").value;
-        const remember = document.getElementById("login-remember").checked;
-        const err = document.getElementById("login-error");
-        if (!user || pass.length < 3) {
-          err.textContent = "Ingresa un usuario/correo y una contraseña (mín. 3 caracteres).";
-          return;
-        }
-        err.textContent = "";
-        enterApp(user, remember);
-      });
-
-      document.getElementById("btn-demo").addEventListener("click", () => {
-        document.getElementById("login-error").textContent = "";
-        enterApp("demo@deliveryplus.app", true);
-      });
-
-      document.getElementById("top-logout-btn").addEventListener("click", logout);
-      document.getElementById("settings-logout-btn").addEventListener("click", logout);
-      document.getElementById("top-map-btn").addEventListener("click", () => switchTab("mapa"));
-      document.getElementById("quick-open-map").addEventListener("click", () => switchTab("mapa"));
-
-      // Bottom nav
-      document.querySelectorAll(".nav-btn").forEach((btn) => {
-        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-      });
-
-      function switchTab(tab) {
-        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === "tab-" + tab));
-        if (tab === "mapa") {
-          ensureMap();
-          setTimeout(() => {
-            if (mapInstance) mapInstance.invalidateSize();
-            startGps(false);
-          }, 120);
-        }
-      }
-
-      // Render Accounts
-      function renderAccounts() {
-        const list = document.getElementById("accounts-list");
-        let connected = 0;
-        list.innerHTML = "";
-
-        Object.entries(PLATFORMS).forEach(([key, meta]) => {
-          const acc = state.accounts[key];
-          if (acc.connected) connected++;
-          const card = document.createElement("div");
-          card.className = "card";
-          card.innerHTML = `
-            <div class="card-head">
+      const list = document.getElementById('platforms-list');
+      list.innerHTML = state.platforms.map(p => `
+        <div class="card">
+          <div class="platform-top">
+            <div class="platform-brand">
+              <div class="logo-box">${SVG_LOGOS[p.id]}</div>
               <div>
-                <div style="font-weight:700;font-size:1rem;">${meta.name}</div>
-                <div style="color:var(--muted);font-size:0.82rem;">${acc.connected ? acc.user : "Sin credenciales configuradas"}</div>
+                <div class="platform-name">${p.name}</div>
+                <div class="platform-meta">${p.alias ? p.alias : 'Sin credenciales configuradas'}</div>
+                <div class="platform-zone">${p.zone ? `Zona: ${p.zone}` : 'Zona sin asignar'}</div>
               </div>
-              <span class="status-pill ${acc.active ? "on" : ""}">${acc.active ? "Activa" : acc.connected ? "Conectada" : "Desconectado"}</span>
             </div>
-            <div style="color:var(--muted);font-size:0.82rem;">${acc.zone ? "Zona: " + acc.zone : "Zona sin asignar"}</div>
-            <div class="btn-row">
-              <button type="button" class="btn-sec" data-cfg="${key}">Configurar</button>
-              <button type="button" class="btn-emerald" data-toggle="${key}">${acc.active ? "Pausar Cuenta" : "Activar Cuenta"}</button>
-            </div>
-          `;
-          list.appendChild(card);
-        });
+            <span class="pill-status ${p.connected ? 'connected' : ''}">
+              ${p.connected ? 'Conectado' : 'Desconectado'}
+            </span>
+          </div>
+          <div class="row">
+            <button class="btn" onclick="openConfigModal('${p.id}')">Configurar</button>
+            <button class="btn ${p.connected ? 'btn-danger-soft' : 'btn-emerald-soft'}" onclick="togglePlatform('${p.id}')">
+              ${p.connected ? 'Desactivar' : 'Activar Cuenta'}
+            </button>
+          </div>
+        </div>
+      `).join('');
 
-        document.getElementById("connected-count").textContent = `${connected} / 3 Conectadas`;
-        document.getElementById("session-label").textContent = `Sesión: ${state.user}`;
-        document.getElementById("settings-user").textContent = `Usuario: ${state.user}`;
+      document.getElementById('credentials-summary').innerHTML = state.platforms.map(p => `
+        <div style="padding:10px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong>${p.name}</strong>
+            <div class="topbar-sub">${p.alias || 'Pendiente de configurar'}</div>
+          </div>
+          <button class="btn btn-sm" onclick="openConfigModal('${p.id}')">Editar</button>
+        </div>
+      `).join('');
+    }
 
-        list.querySelectorAll("[data-cfg]").forEach((b) => {
-          b.addEventListener("click", () => {
-            state.activeCredPlatform = b.dataset.cfg;
-            renderCredForm();
-            switchTab("credenciales");
-          });
-        });
+    function togglePlatform(id) {
+      const p = state.platforms.find(item => item.id === id);
+      if (!p) return;
+      p.connected = !p.connected;
+      saveState();
+      renderPlatforms();
+      showToast(`${p.name}: ${p.connected ? 'activada' : 'desactivada'}`);
+    }
 
-        list.querySelectorAll("[data-toggle]").forEach((b) => {
-          b.addEventListener("click", () => {
-            const k = b.dataset.toggle;
-            state.accounts[k].active = !state.accounts[k].active;
-            saveState();
-            renderAccounts();
-            showToast(`${PLATFORMS[k].name}: ${state.accounts[k].active ? "activa" : "pausada"}`);
-          });
-        });
+    function openConfigModal(id) {
+      const p = state.platforms.find(item => item.id === id);
+      if (!p) return;
+      document.getElementById('modal-platform-id').value = p.id;
+      document.getElementById('modal-platform-title').textContent = p.name;
+      document.getElementById('modal-alias').value = p.alias || '';
+      document.getElementById('modal-zone').value = p.zone || '';
+      document.getElementById('config-modal').classList.add('open');
+    }
+
+    function closeConfigModal() {
+      document.getElementById('config-modal').classList.remove('open');
+    }
+
+    function savePlatformConfig(e) {
+      e.preventDefault();
+      const id = document.getElementById('modal-platform-id').value;
+      const p = state.platforms.find(item => item.id === id);
+      if (!p) return;
+      p.alias = document.getElementById('modal-alias').value.trim();
+      p.zone = document.getElementById('modal-zone').value.trim();
+      saveState();
+      closeConfigModal();
+      renderPlatforms();
+      showToast(`Guardado ${p.name}`);
+    }
+
+    function saveRules() {
+      state.rules.minPayout = document.getElementById('rule-min-payout').value;
+      state.rules.minPerMile = document.getElementById('rule-min-per-mile').value;
+      saveState();
+      showToast('Reglas guardadas');
+    }
+
+    function resetLocalData() {
+      stopGPS();
+      localStorage.removeItem(STORAGE_KEY);
+      state = structuredClone(DEFAULT_STATE);
+      goToView('landing');
+      renderAll();
+      showToast('Datos locales restablecidos');
+    }
+
+    function initMapIfNeeded() {
+      if (mapInstance || typeof L === 'undefined') return;
+      mapInstance = L.map('map').setView([7.7669, -72.2258], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(mapInstance);
+    }
+
+    function toggleGPS() {
+      if (watchId !== null) {
+        stopGPS();
+        return;
       }
-
-      // Credentials
-      document.querySelectorAll("#cred-platform-tabs .ptab").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.activeCredPlatform = btn.dataset.platform;
-          renderCredForm();
-        });
-      });
-
-      document.getElementById("toggle-cred-pass").addEventListener("click", () => {
-        const inp = document.getElementById("cred-pass");
-        const isPass = inp.type === "password";
-        inp.type = isPass ? "text" : "password";
-        document.getElementById("toggle-cred-pass").textContent = isPass ? "Ocultar" : "Ver";
-      });
-
-      function renderCredForm() {
-        const k = state.activeCredPlatform;
-        const acc = state.accounts[k];
-        document.querySelectorAll("#cred-platform-tabs .ptab").forEach((b) => b.classList.toggle("active", b.dataset.platform === k));
-        document.getElementById("cred-title").textContent = `Credenciales — ${PLATFORMS[k].name}`;
-        document.getElementById("cred-user").value = acc.user || "";
-        document.getElementById("cred-pass").value = acc.pass || "";
-        document.getElementById("cred-zone").value = acc.zone || "";
+      if (!navigator.geolocation) {
+        showToast('Geolocalización no soportada');
+        return;
       }
+      initMapIfNeeded();
+      document.getElementById('gps-status').textContent = 'Buscando señal GPS...';
+      document.getElementById('btn-gps').textContent = 'Detener GPS';
 
-      document.getElementById("save-cred-btn").addEventListener("click", () => {
-        const k = state.activeCredPlatform;
-        const user = document.getElementById("cred-user").value.trim();
-        const pass = document.getElementById("cred-pass").value;
-        const zone = document.getElementById("cred-zone").value.trim();
-        if (!user) {
-          showToast("Ingresa un correo o teléfono");
-          return;
-        }
-        state.accounts[k] = { user, pass, zone, connected: true, active: true };
-        saveState();
-        renderAccounts();
-        showToast(`${PLATFORMS[k].name} conectada`);
-      });
+      watchId = navigator.geolocation.watchPosition(
+        pos => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          document.getElementById('gps-status').textContent = 'GPS activo';
+          document.getElementById('gps-coords').textContent =
+            `Lat: ${latitude.toFixed(5)} | Lng: ${longitude.toFixed(5)} | Precisión: ±${Math.round(accuracy)} m`;
 
-      // Rules
-      document.querySelectorAll("#rule-platform-tabs .ptab").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.activeRulePlatform = btn.dataset.platform;
-          renderRuleForm();
-        });
-      });
+          if (!userMarker) {
+            userMarker = L.circleMarker([latitude, longitude], {
+              radius: 9,
+              color: '#00f0d0',
+              fillColor: '#10b981',
+              fillOpacity: 0.9
+            }).addTo(mapInstance);
+          } else {
+            userMarker.setLatLng([latitude, longitude]);
+          }
+          mapInstance.setView([latitude, longitude], 16);
+        },
+        err => {
+          document.getElementById('gps-status').textContent = `Error GPS: ${err.message}`;
+          stopGPS();
+        },
+        { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+      );
+    }
 
-      function renderRuleForm() {
-        const k = state.activeRulePlatform;
-        const r = state.rules[k];
-        document.querySelectorAll("#rule-platform-tabs .ptab").forEach((b) => b.classList.toggle("active", b.dataset.platform === k));
-        document.getElementById("rule-title").textContent = `Reglas — ${PLATFORMS[k].name}`;
-        document.getElementById("rule-min-pay").value = r.minPay;
-        document.getElementById("rule-min-ratio").value = r.minRatio;
-        document.getElementById("rule-max-miles").value = r.maxMiles;
-        document.getElementById("rule-stores").value = r.stores || "";
-        document.getElementById("rule-auto-reject").checked = !!r.autoReject;
+    function stopGPS() {
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
       }
+      const btn = document.getElementById('btn-gps');
+      if (btn) btn.textContent = 'Activar GPS';
+      const status = document.getElementById('gps-status');
+      if (status) status.textContent = 'GPS detenido';
+    }
 
-      document.getElementById("save-rule-btn").addEventListener("click", () => {
-        const k = state.activeRulePlatform;
-        state.rules[k] = {
-          minPay: parseFloat(document.getElementById("rule-min-pay").value) || 0,
-          minRatio: parseFloat(document.getElementById("rule-min-ratio").value) || 0,
-          maxMiles: parseFloat(document.getElementById("rule-max-miles").value) || 0,
-          stores: document.getElementById("rule-stores").value.trim(),
-          autoReject: document.getElementById("rule-auto-reject").checked
-        };
-        saveState();
-        showToast(`Reglas de ${PLATFORMS[k].name} guardadas`);
-      });
+    function renderAll() {
+      renderLandingLogos();
+      renderPlatforms();
+      document.getElementById('rule-min-payout').value = state.rules.minPayout || '';
+      document.getElementById('rule-min-per-mile').value = state.rules.minPerMile || '';
+      document.getElementById('session-label').textContent = `Sesión: ${state.sessionUser || 'Invitado'}`;
+    }
 
-      document.getElementById("clear-data-btn").addEventListener("click", () => {
-        store.remove("dp_state_v1");
-        const user = state.user;
-        state = defaultState();
-        state.user = user;
-        state.loggedIn = true;
-        renderAll();
-        showToast("Datos borrados");
-      });
-
-      function renderAll() {
-        renderAccounts();
-        renderCredForm();
-        renderRuleForm();
-      }
-
-      // MAP + GPS
-      let mapInstance = null;
-      let baseLayer = null;
-      let layerMode = "streets"; // streets | satellite | night
-      let dotMarker = null;
-      let accuracyCircle = null;
-      let watchId = null;
-      let bestAccuracy = Infinity;
-      let sampleCount = 0;
-
-      function ensureMap() {
-        if (mapInstance || typeof L === "undefined") return;
-        mapInstance = L.map("map", { zoomControl: false }).setView([7.7669, -72.2258], 14);
-        setLayerMode("streets");
-      }
-
-      function setLayerMode(mode) {
-        layerMode = mode;
-        const shell = document.getElementById("map-shell");
-        if (baseLayer && mapInstance) mapInstance.removeLayer(baseLayer);
-        shell.classList.remove("map-filter-night");
-
-        if (mode === "satellite") {
-          baseLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-            maxZoom: 19,
-            attribution: "Esri"
-          });
-        } else if (mode === "night") {
-          shell.classList.add("map-filter-night");
-          baseLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            maxZoom: 19,
-            attribution: "OpenStreetMap"
-          });
-        } else {
-          baseLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            maxZoom: 19,
-            attribution: "OpenStreetMap"
-          });
-        }
-        if (mapInstance) baseLayer.addTo(mapInstance);
-      }
-
-      function placeLocation(lat, lng, accMeters, speedMs, label) {
-        ensureMap();
-        if (!mapInstance) return;
-        const latlng = [lat, lng];
-        const icon = L.divIcon({ className: "gmaps-dot", iconSize: [18, 18], iconAnchor: [9, 9] });
-
-        if (!dotMarker) {
-          dotMarker = L.marker(latlng, { icon }).addTo(mapInstance);
-        } else {
-          dotMarker.setLatLng(latlng);
-        }
-
-        const radius = Math.max(8, Math.min(accMeters || 25, 2500));
-        if (!accuracyCircle) {
-          accuracyCircle = L.circle(latlng, {
-            radius,
-            color: "#1a73e8",
-            fillColor: "#1a73e8",
-            fillOpacity: 0.14,
-            weight: 1.5
-          }).addTo(mapInstance);
-        } else {
-          accuracyCircle.setLatLng(latlng).setRadius(radius);
-        }
-
-        mapInstance.setView(latlng, Math.max(mapInstance.getZoom(), 16), { animate: true });
-        document.getElementById("gps-coords").textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-        const kmh = speedMs && speedMs > 0 ? (speedMs * 3.6).toFixed(1) : "0";
-        document.getElementById("gps-speed").textContent = `${kmh} km/h`;
-        document.getElementById("gps-meta").textContent = `${label} • ±${Math.round(accMeters || 0)} m • ${sampleCount} muestras`;
-        document.getElementById("gps-dot").style.background = "#10b981";
-        document.getElementById("gps-banner").style.display = "none";
-      }
-
-      function stopGps() {
-        if (watchId !== null && navigator.geolocation) {
-          navigator.geolocation.clearWatch(watchId);
-          watchId = null;
-        }
-      }
-
-      function startGps(resetLock) {
-        ensureMap();
-        if (resetLock) {
-          bestAccuracy = Infinity;
-          sampleCount = 0;
-          stopGps();
-        }
-        if (!navigator.geolocation) {
-          document.getElementById("gps-banner").style.display = "flex";
-          document.getElementById("gps-banner-text").textContent = "Geolocalización no disponible. Usa Fijar pin.";
-          return;
-        }
-
-        document.getElementById("gps-status").textContent = "Buscando fijación exacta (≤15m)";
-
-        const opts = { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 };
-        const onPos = (pos) => {
-          const { latitude, longitude, accuracy, speed } = pos.coords;
-          sampleCount++;
-          if (bestAccuracy < 80 && accuracy > 80) return;
-          bestAccuracy = Math.min(bestAccuracy, accuracy || 999);
-          const tag = accuracy <= 15 ? "GPS Exacto" : accuracy <= 60 ? "GPS Preciso" : "GPS Aproximado";
-          document.getElementById("gps-status").textContent = tag;
-          placeLocation(latitude, longitude, accuracy, speed, tag);
-        };
-
-        const onErr = (err) => {
-          document.getElementById("gps-dot").style.background = "#ef4444";
-          document.getElementById("gps-status").textContent = "Sin fijación GPS";
-          document.getElementById("gps-banner").style.display = "flex";
-          document.getElementById("gps-banner-text").textContent =
-            err && err.code === 1
-              ? "Permiso GPS denegado. Usa Refinar GPS o Fijar pin."
-              : "No se pudo obtener señal GPS. Reintenta o fija el pin.";
-        };
-
-        navigator.geolocation.getCurrentPosition(onPos, onErr, opts);
-        if (watchId === null) {
-          watchId = navigator.geolocation.watchPosition(onPos, onErr, opts);
-        }
-      }
-
-      document.getElementById("layer-btn").addEventListener("click", () => {
-        const next = layerMode === "streets" ? "satellite" : layerMode === "satellite" ? "night" : "streets";
-        setLayerMode(next);
-        showToast(`Capa: ${next === "streets" ? "Calles" : next === "satellite" ? "Satélite" : "Noche"}`);
-      });
-      document.getElementById("zoom-in-btn").addEventListener("click", () => mapInstance && mapInstance.zoomIn());
-      document.getElementById("zoom-out-btn").addEventListener("click", () => mapInstance && mapInstance.zoomOut());
-      document.getElementById("locate-btn").addEventListener("click", () => startGps(false));
-      document.getElementById("refine-gps-btn").addEventListener("click", () => {
-        startGps(true);
-        showToast("Refinando señal GPS...");
-      });
-
-      // Pin Modal
-      const pinModal = document.getElementById("pin-modal");
-      const openPinModal = () => pinModal.classList.add("open");
-      const closePinModal = () => pinModal.classList.remove("open");
-
-      document.getElementById("open-pin-modal-btn").addEventListener("click", openPinModal);
-      document.getElementById("banner-fix-btn").addEventListener("click", openPinModal);
-      document.getElementById("pin-cancel-btn").addEventListener("click", closePinModal);
-
-      document.getElementById("pin-search-btn").addEventListener("click", async () => {
-        const q = document.getElementById("pin-search").value.trim();
-        const box = document.getElementById("pin-results");
-        if (!q) return;
-        box.innerHTML = "<div style='color:var(--muted);font-size:0.78rem;'>Buscando...</div>";
-        try {
-          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=4&q=${encodeURIComponent(q)}`);
-          const rows = await res.json();
-          box.innerHTML = "";
-          rows.forEach((r) => {
-            const b = document.createElement("button");
-            b.type = "button";
-            b.className = "search-item";
-            b.textContent = r.display_name;
-            b.addEventListener("click", () => {
-              document.getElementById("pin-lat").value = Number(r.lat).toFixed(6);
-              document.getElementById("pin-lng").value = Number(r.lon).toFixed(6);
-            });
-            box.appendChild(b);
-          });
-          if (!rows.length) box.innerHTML = "<div style='color:var(--muted);font-size:0.78rem;'>Sin resultados.</div>";
-        } catch (_) {
-          box.innerHTML = "<div style='color:#fca5a5;font-size:0.78rem;'>Error al buscar dirección.</div>";
-        }
-      });
-
-      document.getElementById("pin-apply-btn").addEventListener("click", () => {
-        const lat = parseFloat(document.getElementById("pin-lat").value);
-        const lng = parseFloat(document.getElementById("pin-lng").value);
-        if (Number.isNaN(lat) || Number.isNaN(lng)) {
-          showToast("Ingresa latitud y longitud válidas");
-          return;
-        }
-        placeLocation(lat, lng, 12, 0, "Pin manual");
-        closePinModal();
-        showToast("Ubicación fijada");
-      });
-
-      // Auto-enter if remembered
-      if (state.loggedIn) {
-        enterApp(state.user || "Conductor", true);
-      }
-    })();
+    renderAll();
   </script>
 </body>
 </html>
