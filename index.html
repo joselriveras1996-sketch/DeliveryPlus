@@ -327,6 +327,67 @@
       display: block;
     }
 
+    .admin-form {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 140px auto;
+      gap: 8px;
+      align-items: start;
+    }
+
+    .admin-form input,
+    .admin-form select {
+      margin-bottom: 0;
+    }
+
+    @media (max-width: 640px) {
+      .admin-form {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .drivers-table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+
+    table.drivers-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    table.drivers-table th,
+    table.drivers-table td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .status-active {
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--emerald);
+    }
+
+    .status-paused {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--gold);
+    }
+
+    .status-blocked {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+    }
+
     #map {
       width: 100%;
       height: 360px;
@@ -348,6 +409,10 @@
       grid-template-columns: repeat(5, 1fr);
       padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
       z-index: 900;
+    }
+
+    .bottom-nav.admin-mode {
+      grid-template-columns: repeat(6, 1fr);
     }
 
     .bottom-nav.visible {
@@ -518,7 +583,6 @@
         Solo correos activos en <code>allowed_drivers</code> reciben un código temporal de 6 dígitos.
       </p>
 
-      <!-- Paso 1: Solicitar OTP -->
       <form id="otp-request-form" onsubmit="handleRequestOtp(event)">
         <label for="login-email">Correo autorizado</label>
         <input
@@ -533,7 +597,6 @@
         </button>
       </form>
 
-      <!-- Paso 2: Validar OTP -->
       <form id="otp-verify-form" class="hidden" onsubmit="handleVerifyOtp(event)">
         <label for="otp-code">Código de 6 dígitos</label>
         <input
@@ -637,6 +700,49 @@
         </button>
       </div>
     </div>
+
+    <!-- Pestaña Admin exclusiva para joselriveras1996@gmail.com -->
+    <div id="tab-admin" class="tab-panel">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+          <div>
+            <div class="eyebrow" style="color: var(--gold);">Administración · Allowed Drivers</div>
+            <h3 style="margin: 4px 0 2px;">Registro y control de usuarios</h3>
+            <div id="admin-meta" class="topbar-sub">Admin: joselriveras1996@gmail.com</div>
+          </div>
+          <button id="btn-admin-refresh" type="button" class="btn btn-sm btn-emerald-soft" onclick="loadAdminDrivers()">
+            Actualizar
+          </button>
+        </div>
+
+        <form id="admin-driver-form" class="admin-form" onsubmit="handleSaveDriver(event)">
+          <input id="admin-driver-email" type="email" required placeholder="correo@conductor.com" />
+          <input id="admin-driver-name" type="text" placeholder="Nombre completo" />
+          <select id="admin-driver-status">
+            <option value="active">active</option>
+            <option value="paused">paused</option>
+            <option value="blocked">blocked</option>
+          </select>
+          <button id="btn-admin-save" type="submit" class="btn btn-sm btn-primary">Guardar</button>
+        </form>
+
+        <div id="admin-feedback" class="otp-feedback" style="margin-top: 10px;"></div>
+
+        <div class="drivers-table-wrap">
+          <table class="drivers-table">
+            <thead>
+              <tr>
+                <th>Correo</th>
+                <th>Nombre</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="admin-drivers-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </section>
 
   <nav id="bottom-nav" class="bottom-nav">
@@ -654,6 +760,9 @@
     </button>
     <button class="nav-btn" data-tab="ajustes" onclick="switchTab('ajustes')">
       <span>☰</span><span>Ajustes</span>
+    </button>
+    <button id="nav-admin" class="nav-btn hidden" data-tab="admin" onclick="switchTab('admin')">
+      <span>★</span><span>Admin</span>
     </button>
   </nav>
 
@@ -677,10 +786,13 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
+    const ADMIN_EMAIL = 'joselriveras1996@gmail.com';
     const SUPABASE_ANON_KEY = '8bbb8eefa87e6383d322f3b8bf421a3e1803264b0024f091bc06be37d59368e0';
     const REQUEST_OTP_URL = 'https://exvxhhszfwslmglpomdj.supabase.co/functions/v1/request-otp';
     const VERIFY_OTP_URL  = 'https://exvxhhszfwslmglpomdj.supabase.co/functions/v1/verify-otp';
+    const ADMIN_DRIVERS_URL = 'https://exvxhhszfwslmglpomdj.supabase.co/functions/v1/admin-drivers';
     const OTP_SESSION_KEY = 'dp_verified_driver';
+    const ADMIN_PASS_KEY = 'dp_admin_pass';
     const STORAGE_KEY = 'deliveryplus_state_v1';
 
     const SVG_LOGOS = {
@@ -755,6 +867,24 @@
       }
     }
 
+    function isAdminSessionActive() {
+      const driver = getVerifiedDriver();
+      const pass = (sessionStorage.getItem(ADMIN_PASS_KEY) || '').trim();
+      return Boolean(driver && String(driver.email || '').toLowerCase() === ADMIN_EMAIL && pass);
+    }
+
+    function syncAdminNav() {
+      const isAdmin = isAdminSessionActive();
+      const navAdmin = document.getElementById('nav-admin');
+      const bottomNav = document.getElementById('bottom-nav');
+      navAdmin.classList.toggle('hidden', !isAdmin);
+      bottomNav.classList.toggle('admin-mode', isAdmin);
+
+      if (!isAdmin && document.getElementById('tab-admin').classList.contains('active')) {
+        switchTab('cuentas');
+      }
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -788,6 +918,12 @@
       el.className = `otp-feedback ${type}`.trim();
     }
 
+    function setAdminFeedback(msg, type = '') {
+      const el = document.getElementById('admin-feedback');
+      el.textContent = msg;
+      el.className = `otp-feedback ${type}`.trim();
+    }
+
     function resetOtpFlow() {
       pendingOtpEmail = '';
       document.getElementById('otp-verify-form').classList.add('hidden');
@@ -811,6 +947,119 @@
         throw new Error(data.error || 'Acceso no autorizado');
       }
       return data;
+    }
+
+    async function callAdminApi(method, payload = null) {
+      const pass = (sessionStorage.getItem(ADMIN_PASS_KEY) || '').trim();
+      if (!isAdminSessionActive()) {
+        throw new Error('Acceso restringido al administrador');
+      }
+
+      const res = await fetch(ADMIN_DRIVERS_URL, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          'x-admin-email': ADMIN_EMAIL,
+          'x-admin-pass': pass
+        },
+        body: payload ? JSON.stringify(payload) : undefined
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 401) {
+          sessionStorage.removeItem(ADMIN_PASS_KEY);
+          syncAdminNav();
+        }
+        throw new Error(data.error || `Error ${res.status}`);
+      }
+      return data;
+    }
+
+    async function loadAdminDrivers() {
+      if (!isAdminSessionActive()) return;
+      setAdminFeedback('Cargando conductores...');
+      try {
+        const data = await callAdminApi('GET');
+        const drivers = data.drivers || [];
+        const tbody = document.getElementById('admin-drivers-tbody');
+        tbody.innerHTML = drivers.map(d => {
+          const emailLower = String(d.email || '').toLowerCase();
+          const isMainAdmin = emailLower === ADMIN_EMAIL;
+          const status = String(d.status || 'active').toLowerCase();
+          const badgeClass =
+            status === 'active' ? 'status-active' :
+            status === 'paused' ? 'status-paused' : 'status-blocked';
+          const nextStatus = status === 'active' ? 'paused' : 'active';
+
+          return `
+            <tr>
+              <td>${d.email}</td>
+              <td>${d.full_name || '-'}</td>
+              <td><span class="status-badge ${badgeClass}">${status}</span></td>
+              <td>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-sm" onclick="toggleDriverStatus('${d.email}', '${nextStatus}')">
+                    ${status === 'active' ? 'Pausar' : 'Activar'}
+                  </button>
+                  ${isMainAdmin ? '' : `
+                    <button type="button" class="btn btn-sm btn-danger-soft" onclick="deleteDriver('${d.email}')">
+                      Eliminar
+                    </button>
+                  `}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+        setAdminFeedback(`Total: ${drivers.length} conductores autorizados`, 'ok');
+      } catch (err) {
+        setAdminFeedback(err.message, 'err');
+      }
+    }
+
+    async function handleSaveDriver(e) {
+      e.preventDefault();
+      const email = document.getElementById('admin-driver-email').value.trim().toLowerCase();
+      const full_name = document.getElementById('admin-driver-name').value.trim();
+      const status = document.getElementById('admin-driver-status').value;
+
+      const btn = document.getElementById('btn-admin-save');
+      btn.disabled = true;
+      setAdminFeedback('Guardando conductor...');
+      try {
+        await callAdminApi('POST', { action: 'upsert', email, full_name, status });
+        e.target.reset();
+        await loadAdminDrivers();
+        showToast(`Conductor guardado: ${email}`);
+      } catch (err) {
+        setAdminFeedback(err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function toggleDriverStatus(email, status) {
+      setAdminFeedback(`Actualizando ${email}...`);
+      try {
+        await callAdminApi('POST', { action: 'upsert', email, status });
+        await loadAdminDrivers();
+        showToast(`Estado actualizado a ${status}`);
+      } catch (err) {
+        setAdminFeedback(err.message, 'err');
+      }
+    }
+
+    async function deleteDriver(email) {
+      setAdminFeedback(`Eliminando ${email}...`);
+      try {
+        await callAdminApi('POST', { action: 'delete', email });
+        await loadAdminDrivers();
+        showToast(`Eliminado: ${email}`);
+      } catch (err) {
+        setAdminFeedback(err.message, 'err');
+      }
     }
 
     async function handleRequestOtp(e) {
@@ -849,6 +1098,13 @@
         const data = await callEdgeFunction(VERIFY_OTP_URL, { email: pendingOtpEmail, code });
         const driver = data.driver || { email: pendingOtpEmail, full_name: pendingOtpEmail };
         sessionStorage.setItem(OTP_SESSION_KEY, JSON.stringify(driver));
+
+        if (data.is_admin && data.admin_pass && String(driver.email || '').toLowerCase() === ADMIN_EMAIL) {
+          sessionStorage.setItem(ADMIN_PASS_KEY, data.admin_pass);
+        } else {
+          sessionStorage.removeItem(ADMIN_PASS_KEY);
+        }
+
         state.sessionUser = driver.full_name || driver.email;
         saveState();
         resetOtpFlow();
@@ -875,14 +1131,20 @@
     function logout() {
       stopGPS();
       sessionStorage.removeItem(OTP_SESSION_KEY);
+      sessionStorage.removeItem(ADMIN_PASS_KEY);
       state.sessionUser = null;
       saveState();
       resetOtpFlow();
+      syncAdminNav();
       goToView('landing');
       showToast('Sesión cerrada');
     }
 
     function switchTab(tabName) {
+      if (tabName === 'admin' && !isAdminSessionActive()) {
+        tabName = 'cuentas';
+      }
+
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       document.getElementById(`tab-${tabName}`).classList.add('active');
 
@@ -893,6 +1155,8 @@
       if (tabName === 'mapa') {
         initMapIfNeeded();
         setTimeout(() => mapInstance && mapInstance.invalidateSize(), 120);
+      } else if (tabName === 'admin') {
+        loadAdminDrivers();
       }
     }
 
@@ -992,8 +1256,10 @@
     function resetLocalData() {
       stopGPS();
       sessionStorage.removeItem(OTP_SESSION_KEY);
+      sessionStorage.removeItem(ADMIN_PASS_KEY);
       localStorage.removeItem(STORAGE_KEY);
       state = cloneDefaultState();
+      syncAdminNav();
       goToView('landing');
       renderAll();
       showToast('Datos locales restablecidos');
@@ -1063,10 +1329,14 @@
       const driver = getVerifiedDriver();
       renderLandingLogos();
       renderPlatforms();
+      syncAdminNav();
       document.getElementById('rule-min-payout').value = state.rules.minPayout || '';
       document.getElementById('rule-min-per-mile').value = state.rules.minPerMile || '';
       document.getElementById('session-label').textContent =
         `Sesión: ${driver ? (driver.full_name || driver.email) : 'No verificada'}`;
+      if (isAdminSessionActive()) {
+        document.getElementById('admin-meta').textContent = `Admin: ${ADMIN_EMAIL}`;
+      }
     }
 
     renderAll();
