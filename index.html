@@ -2,941 +2,361 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>DeliveryPlus PRO — Panel & GPS</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeliveryPlus PRO — Acceso Privado</title>
   <style>
     :root {
-      --bg: #07090d;
-      --surface: #0f131a;
-      --surface-2: #161c26;
-      --border: rgba(255, 255, 255, 0.09);
-      --text: #f3f6fb;
-      --muted: #9aa4b2;
-      --turquoise: #00f0d0;
-      --emerald: #10b981;
+      --bg: #0b0f17;
+      --card: #121826;
+      --border: #253047;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
       --gold: #f59e0b;
       --danger: #ef4444;
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
 
     body {
-      margin: 0;
-      background: var(--bg);
+      background: radial-gradient(circle at top, #132238 0%, var(--bg) 60%);
       color: var(--text);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       min-height: 100vh;
-    }
-
-    /* Vistas principales */
-    .view {
-      display: none;
-      min-height: 100vh;
-      padding: 18px 16px 96px;
-      max-width: 720px;
-      margin: 0 auto;
-    }
-
-    .view.active {
-      display: block;
-    }
-
-    /* Tarjetas y superficies */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px;
-      margin-bottom: 14px;
-    }
-
-    .eyebrow {
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--muted);
-      font-weight: 700;
-    }
-
-    .badge-pro {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--gold);
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-      margin-left: 6px;
-    }
-
-    .pill-status {
-      display: inline-flex;
-      align-items: center;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      white-space: nowrap;
-    }
-
-    .pill-status.connected {
-      color: var(--emerald);
-      border-color: rgba(16, 185, 129, 0.35);
-      background: rgba(16, 185, 129, 0.12);
-    }
-
-    .pill-summary {
-      padding: 10px 14px;
-      border-radius: 14px;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      color: var(--emerald);
-      font-size: 13px;
-      font-weight: 700;
-      text-align: center;
-      line-height: 1.25;
-    }
-
-    /* Botones */
-    .btn {
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      border-radius: 13px;
-      padding: 12px 15px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: transform 0.12s ease, opacity 0.15s ease, border-color 0.15s ease;
-    }
-
-    .btn:active {
-      transform: scale(0.98);
-    }
-
-    .btn-sm {
-      padding: 8px 12px;
-      font-size: 13px;
-      border-radius: 11px;
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, var(--emerald), var(--turquoise));
-      color: #041012;
-      border: none;
-      font-weight: 700;
-    }
-
-    .btn-emerald-soft {
-      background: rgba(16, 185, 129, 0.16);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: var(--emerald);
-    }
-
-    .btn-danger-soft {
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      color: #fca5a5;
-    }
-
-    .row {
       display: flex;
-      gap: 10px;
-    }
-
-    .row > * {
-      flex: 1;
-    }
-
-    /* Header */
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .topbar-title {
-      font-size: 20px;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-    }
-
-    .topbar-sub {
-      font-size: 13px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    /* Landing visual */
-    .hero-visual {
-      position: relative;
-      border-radius: 16px;
-      overflow: hidden;
-      border: 1px solid rgba(0, 240, 208, 0.22);
-      background:
-        radial-gradient(circle at 80% 20%, rgba(0, 240, 208, 0.18), transparent 45%),
-        radial-gradient(circle at 15% 85%, rgba(245, 158, 11, 0.16), transparent 50%),
-        #0b1017;
-      padding: 16px;
-      margin-bottom: 18px;
-    }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin: 14px 0 18px;
-    }
-
-    .kpi-box {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 8px;
-      text-align: center;
-    }
-
-    .kpi-val {
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--turquoise);
-    }
-
-    .kpi-val.gold {
-      color: var(--gold);
-    }
-
-    .kpi-lbl {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .earning-card {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px 14px;
-      margin-bottom: 10px;
-    }
-
-    .earning-amt {
-      font-weight: 800;
-      font-size: 16px;
-      color: var(--emerald);
-      white-space: nowrap;
-    }
-
-    /* Plataformas */
-    .platform-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .platform-brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .logo-box {
-      width: 46px;
-      height: 46px;
-      border-radius: 14px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      display: grid;
-      place-items: center;
-      flex: 0 0 46px;
-    }
-
-    .platform-name {
-      font-size: 17px;
-      font-weight: 700;
-    }
-
-    .platform-meta {
-      font-size: 13px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .platform-zone {
-      font-size: 12px;
-      color: var(--turquoise);
-      margin-top: 4px;
-    }
-
-    /* Formularios */
-    label {
-      display: block;
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    input, select {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 15px;
-      margin-bottom: 14px;
-    }
-
-    input:focus, select:focus {
-      outline: none;
-      border-color: var(--turquoise);
-    }
-
-    /* Sub-pestañas */
-    .tab-panel {
-      display: none;
-    }
-
-    .tab-panel.active {
-      display: block;
-    }
-
-    /* Mapa */
-    #map {
-      width: 100%;
-      height: 360px;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      margin-bottom: 12px;
-    }
-
-    /* Barra inferior */
-    .bottom-nav {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(15, 19, 26, 0.94);
-      backdrop-filter: blur(14px);
-      border-top: 1px solid var(--border);
-      display: none;
-      grid-template-columns: repeat(5, 1fr);
-      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
-      z-index: 900;
-    }
-
-    .bottom-nav.visible {
-      display: grid;
-    }
-
-    .nav-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      font-size: 11px;
-      font-weight: 600;
-      padding: 6px 2px;
-      border-radius: 12px;
-      cursor: pointer;
-    }
-
-    .nav-btn.active {
-      color: var(--turquoise);
-      background: rgba(0, 240, 208, 0.09);
-    }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
-      z-index: 1200;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal {
-      width: 100%;
-      max-width: 440px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
       padding: 20px;
     }
 
-    .toast {
-      position: fixed;
-      top: 16px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-120%);
-      background: var(--surface-2);
-      border: 1px solid var(--turquoise);
-      color: var(--text);
-      padding: 10px 16px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 600;
-      z-index: 1500;
-      transition: transform 0.25s ease;
+    .container {
+      width: 100%;
+      max-width: 960px;
     }
 
-    .toast.show {
-      transform: translateX(-50%) translateY(0);
+    .auth-card {
+      max-width: 440px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold);
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 { font-size: 24px; margin-bottom: 6px; }
+    .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 20px; line-height: 1.45; }
+
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d1320;
+      color: var(--text);
+      font-size: 15px;
+      margin-bottom: 14px;
+      outline: none;
+    }
+
+    input:focus { border-color: var(--accent); }
+
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #052e16;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--accent-hover); color: #fff; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      margin-top: 10px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .status {
+      margin-top: 14px;
+      font-size: 13px;
+      min-height: 20px;
+      line-height: 1.4;
+    }
+
+    .status.ok { color: #34d399; }
+    .status.err { color: #f87171; }
+
+    .hidden { display: none !important; }
+
+    /* Dashboard privado */
+    .dashboard {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+    }
+
+    .dash-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+    }
+
+    .btn-logout {
+      width: auto;
+      padding: 9px 14px;
+      font-size: 13px;
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi {
+      background: #0d1320;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .kpi span { font-size: 12px; color: var(--muted); }
+    .kpi strong { display: block; font-size: 24px; margin-top: 6px; color: var(--accent); }
   </style>
 </head>
 <body>
-
-  <div id="toast" class="toast"></div>
-
-  <!-- =========================================================
-       VISTA 1: LANDING / PÁGINA PRINCIPAL
-       ========================================================= -->
-  <section id="view-landing" class="view active">
-    <div class="topbar">
-      <div class="topbar-title">DeliveryPlus <span class="badge-pro">PRO</span></div>
-      <button class="btn btn-sm btn-primary" onclick="goToView('login')">Iniciar sesión</button>
-    </div>
-
-    <div class="card" style="padding: 22px 18px;">
-      <div class="hero-visual">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-          <div>
-            <div class="eyebrow" style="color: var(--gold);">Telemetría &amp; Alto Rendimiento</div>
-            <div style="font-size:13px; color:var(--muted); margin-top:2px;">Prioriza entregas por margen real</div>
-          </div>
-          <svg width="76" height="44" viewBox="0 0 76 44" fill="none" aria-hidden="true">
-            <path d="M6 36C22 34 25 12 42 14C56 16 58 8 70 7" stroke="#00f0d0" stroke-width="3" stroke-linecap="round"/>
-            <circle cx="70" cy="7" r="5" fill="#10b981"/>
-            <circle cx="24" cy="27" r="4" fill="#f59e0b"/>
-          </svg>
-        </div>
-      </div>
-
-      <h1 style="margin: 0 0 10px; font-size: 28px; line-height: 1.15;">
-        Más ganancia por kilómetro, menos tiempo muerto
-      </h1>
-      <p style="margin: 0; color: var(--muted); line-height: 1.5; font-size: 14px;">
-        Centraliza <strong>Spark Driver</strong>, <strong>DoorDash</strong> y <strong>Uber Eats</strong> con reglas de pago mínimo y GPS sobre HTTPS.
+  <div class="container">
+    <!-- PANTALLA DE ACCESO OTP -->
+    <section id="auth-view" class="auth-card">
+      <div class="badge">DELIVERYPLUS PRO • ALLOWLIST OTP</div>
+      <h1>Acceso de conductores</h1>
+      <p class="subtitle">
+        Solo correos autorizados en lista blanca pueden recibir un código temporal de 6 dígitos.
       </p>
 
-      <div class="kpi-grid">
-        <div class="kpi-box">
-          <div class="kpi-val gold">$34/h</div>
-          <div class="kpi-lbl">Pico ref.</div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-val">$2.40</div>
-          <div class="kpi-lbl">Meta / mi</div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-val">3 Apps</div>
-          <div class="kpi-lbl">En 1 panel</div>
-        </div>
-      </div>
+      <!-- Paso 1: Solicitar código -->
+      <form id="request-form">
+        <label for="otp-email">Correo autorizado</label>
+        <input
+          id="otp-email"
+          type="email"
+          placeholder="tu-correo@ejemplo.com"
+          autocomplete="email"
+          required
+        />
+        <button id="btn-request" class="btn" type="submit">Enviar código OTP</button>
+      </form>
 
-      <div class="row">
-        <button class="btn btn-primary" onclick="goToView('login')">Iniciar sesión</button>
-        <button class="btn" onclick="openApp('Invitado')">Probar panel</button>
-      </div>
-    </div>
+      <!-- Paso 2: Verificar código -->
+      <form id="verify-form" class="hidden">
+        <label for="otp-code">Código de 6 dígitos</label>
+        <input
+          id="otp-code"
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]{6}"
+          maxlength="6"
+          placeholder="123456"
+          autocomplete="one-time-code"
+          required
+        />
+        <button id="btn-verify" class="btn" type="submit">Validar y entrar</button>
+        <button id="btn-back" class="btn btn-secondary" type="button">Cambiar correo</button>
+      </form>
 
-    <div class="card">
-      <div class="eyebrow" style="margin-bottom: 10px;">Perfiles de mayor ganancia (referencia)</div>
-      <div class="earning-card">
+      <div id="auth-status" class="status"></div>
+    </section>
+
+    <!-- DASHBOARD PRIVADO -->
+    <section id="dashboard-view" class="dashboard hidden">
+      <div class="dash-top">
         <div>
-          <div style="font-weight:700; font-size:14px;">Spark Driver · Batch XL</div>
-          <div class="topbar-sub">Ventana de alta demanda · Prioridad ruta</div>
+          <div class="badge">SESIÓN VERIFICADA</div>
+          <h1 id="driver-name">Panel de Conductor</h1>
+          <p class="subtitle" style="margin:0" id="driver-email"></p>
         </div>
-        <div class="earning-amt">~$42</div>
+        <button id="btn-logout" class="btn btn-logout" type="button">Cerrar sesión</button>
       </div>
-      <div class="earning-card">
-        <div>
-          <div style="font-weight:700; font-size:14px;">DoorDash · Shop &amp; Deliver</div>
-          <div class="topbar-sub">Propinas altas · Distancia corta</div>
-        </div>
-        <div class="earning-amt">~$26</div>
-      </div>
-      <div class="earning-card" style="margin-bottom:0;">
-        <div>
-          <div style="font-weight:700; font-size:14px;">Uber Eats · Peak Dinner</div>
-          <div class="topbar-sub">Multiplicador activo · Zona céntrica</div>
-        </div>
-        <div class="earning-amt">~$29</div>
-      </div>
-    </div>
 
-    <div class="card">
-      <div class="eyebrow" style="margin-bottom: 12px;">Plataformas compatibles</div>
-      <div id="landing-logos" class="row"></div>
-    </div>
-  </section>
+      <div class="kpis">
+        <div class="kpi">
+          <span>Ingreso semanal estimado</span>
+          <strong>$1,480 USD</strong>
+        </div>
+        <div class="kpi">
+          <span>Bloques activos</span>
+          <strong>12 / 14</strong>
+        </div>
+        <div class="kpi">
+          <span>Cumplimiento</span>
+          <strong>99.4%</strong>
+        </div>
+      </div>
 
-  <!-- =========================================================
-       VISTA 2: LOGIN
-       ========================================================= -->
-  <section id="view-login" class="view">
-    <div class="card">
-      <button class="btn btn-sm" style="margin-bottom: 16px;" onclick="goToView('landing')">← Volver al inicio</button>
-      <div class="eyebrow" style="color: var(--turquoise); margin-bottom: 6px;">Acceso Seguro</div>
-      <h2 style="margin: 0 0 6px; font-size: 24px;">Iniciar sesión</h2>
-      <p style="margin: 0 0 18px; color: var(--muted); font-size: 14px;">
-        Ingresa tu identificador de conductor para abrir DeliveryPlus PRO.
+      <p class="subtitle" style="margin:0">
+        Acceso concedido tras validar el código OTP contra <code>allowed_drivers</code> y <code>login_otps</code>.
       </p>
-
-      <form onsubmit="handleLogin(event)">
-        <label for="login-user">Usuario o correo</label>
-        <input id="login-user" type="text" required placeholder="Ej. Josejdjs" autocomplete="username" />
-
-        <label for="login-pass">Contraseña</label>
-        <input id="login-pass" type="password" required placeholder="••••••••" autocomplete="current-password" />
-
-        <button type="submit" class="btn btn-primary" style="width: 100%;">Entrar al dashboard</button>
-      </form>
-    </div>
-  </section>
-
-  <!-- =========================================================
-       VISTA 3: DASHBOARD PRIVADO
-       ========================================================= -->
-  <section id="view-app" class="view">
-    <div class="topbar">
-      <div>
-        <div class="topbar-title">DeliveryPlus <span class="badge-pro">PRO</span></div>
-        <div id="session-label" class="topbar-sub">Sesión: Invitado</div>
-      </div>
-      <div style="display:flex; gap:8px;">
-        <button class="btn btn-sm" onclick="goToView('landing')">Inicio</button>
-        <button class="btn btn-sm btn-danger-soft" onclick="logout()">Salir</button>
-      </div>
-    </div>
-
-    <!-- TAB: CUENTAS -->
-    <div id="tab-cuentas" class="tab-panel active">
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
-          <div>
-            <div class="eyebrow">Resumen de plataformas</div>
-            <div style="color:var(--muted); font-size:14px; margin-top:4px;">
-              Administra tus cuentas y activa el mapa en vivo.
-            </div>
-          </div>
-          <div id="connected-counter" class="pill-summary">0 / 3<br>Conectadas</div>
-        </div>
-        <button class="btn btn-emerald-soft" style="width:100%;" onclick="switchTab('mapa')">
-          Abrir Mapa en Vivo
-        </button>
-      </div>
-
-      <div id="platforms-list"></div>
-    </div>
-
-    <!-- TAB: MAPA -->
-    <div id="tab-mapa" class="tab-panel">
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <div>
-            <div class="eyebrow">Geolocalización GPS</div>
-            <div id="gps-status" style="font-size:14px; color:var(--muted); margin-top:3px;">Listo para rastrear</div>
-          </div>
-          <button id="btn-gps" class="btn btn-sm btn-primary" onclick="toggleGPS()">Activar GPS</button>
-        </div>
-        <div id="map"></div>
-        <div id="gps-coords" class="topbar-sub">Lat: -- | Lng: -- | Precisión: --</div>
-      </div>
-    </div>
-
-    <!-- TAB: CREDENCIALES -->
-    <div id="tab-credenciales" class="tab-panel">
-      <div class="card">
-        <div class="eyebrow" style="margin-bottom:8px;">Credenciales locales</div>
-        <p style="color:var(--muted); font-size:14px; margin:0 0 14px;">
-          Las notas y alias de cuenta se guardan únicamente en este dispositivo (<code>localStorage</code>).
-        </p>
-        <div id="credentials-summary"></div>
-      </div>
-    </div>
-
-    <!-- TAB: REGLAS -->
-    <div id="tab-reglas" class="tab-panel">
-      <div class="card">
-        <div class="eyebrow" style="margin-bottom:8px;">Reglas de despacho</div>
-        <label for="rule-min-payout">Pago mínimo por entrega (USD / COP)</label>
-        <input id="rule-min-payout" type="number" step="0.5" placeholder="Ej. 8.50" />
-        <label for="rule-min-per-mile">Mínimo por milla / km</label>
-        <input id="rule-min-per-mile" type="number" step="0.1" placeholder="Ej. 1.80" />
-        <button class="btn btn-primary" style="width:100%;" onclick="saveRules()">Guardar reglas</button>
-      </div>
-    </div>
-
-    <!-- TAB: AJUSTES -->
-    <div id="tab-ajustes" class="tab-panel">
-      <div class="card">
-        <div class="eyebrow" style="margin-bottom:8px;">Ajustes de sesión</div>
-        <p style="color:var(--muted); font-size:14px; margin:0 0 14px;">
-          Dominio activo: <strong>deliveryplus.vip</strong> · HTTPS habilitado.
-        </p>
-        <button class="btn btn-danger-soft" style="width:100%;" onclick="resetLocalData()">
-          Restablecer datos locales
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- BARRA INFERIOR -->
-  <nav id="bottom-nav" class="bottom-nav">
-    <button class="nav-btn active" data-tab="cuentas" onclick="switchTab('cuentas')">
-      <span>●</span><span>Cuentas</span>
-    </button>
-    <button class="nav-btn" data-tab="mapa" onclick="switchTab('mapa')">
-      <span>◎</span><span>Mapa</span>
-    </button>
-    <button class="nav-btn" data-tab="credenciales" onclick="switchTab('credenciales')">
-      <span>◫</span><span>Credenc.</span>
-    </button>
-    <button class="nav-btn" data-tab="reglas" onclick="switchTab('reglas')">
-      <span>⚙</span><span>Reglas</span>
-    </button>
-    <button class="nav-btn" data-tab="ajustes" onclick="switchTab('ajustes')">
-      <span>☰</span><span>Ajustes</span>
-    </button>
-  </nav>
-
-  <!-- MODAL CONFIGURAR PLATAFORMA -->
-  <div id="config-modal" class="modal-backdrop">
-    <div class="modal">
-      <div class="eyebrow" style="margin-bottom:4px;">Configurar plataforma</div>
-      <h3 id="modal-platform-title" style="margin:0 0 14px;">Plataforma</h3>
-      <form onsubmit="savePlatformConfig(event)">
-        <input type="hidden" id="modal-platform-id" />
-        <label for="modal-alias">Alias / Correo de cuenta</label>
-        <input id="modal-alias" type="text" placeholder="Ej. conductor@correo.com" />
-        <label for="modal-zone">Zona asignada</label>
-        <input id="modal-zone" type="text" placeholder="Ej. Centro / Zona Norte" />
-        <div class="row">
-          <button type="button" class="btn" onclick="closeConfigModal()">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar</button>
-        </div>
-      </form>
-    </div>
+    </section>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const STORAGE_KEY = 'deliveryplus_state_v1';
+    const SUPABASE_ANON_KEY = "TU_ANON_KEY_PUBLICA_DE_SUPABASE";
+    const REQUEST_OTP_URL = "https://exvxhhszfwslmglpomdj.supabase.co/functions/v1/request-otp";
+    const VERIFY_OTP_URL  = "https://exvxhhszfwslmglpomdj.supabase.co/functions/v1/verify-otp";
+    const SESSION_KEY = "dp_verified_driver";
 
-    const SVG_LOGOS = {
-      spark: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#f59e0b"/>
-      </svg>`,
-      doordash: `<svg width="28" height="18" viewBox="0 0 26 16" fill="none" aria-hidden="true">
-        <path d="M23.5 2.2C22.3 0.8 20.5 0 18.5 0H1L3.3 4.6H17.6C18.7 4.6 19.6 5.5 19.6 6.6C19.6 7.7 18.7 8.6 17.6 8.6H8.2L10.5 13.2H17.8C22.6 13.2 26 9.9 26 5.8C26 4.4 25.1 3.1 23.5 2.2Z" fill="#ef4444"/>
-      </svg>`,
-      ubereats: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" stroke="#10b981" stroke-width="2.4"/>
-        <path d="M8 12H16M16 12L13 9M16 12L13 15" stroke="#00f0d0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>`
-    };
+    const authView = document.getElementById("auth-view");
+    const dashboardView = document.getElementById("dashboard-view");
+    const requestForm = document.getElementById("request-form");
+    const verifyForm = document.getElementById("verify-form");
+    const emailInput = document.getElementById("otp-email");
+    const codeInput = document.getElementById("otp-code");
+    const btnRequest = document.getElementById("btn-request");
+    const btnVerify = document.getElementById("btn-verify");
+    const btnBack = document.getElementById("btn-back");
+    const btnLogout = document.getElementById("btn-logout");
+    const statusEl = document.getElementById("auth-status");
+    const driverNameEl = document.getElementById("driver-name");
+    const driverEmailEl = document.getElementById("driver-email");
 
-    const DEFAULT_STATE = {
-      sessionUser: null,
-      rules: { minPayout: '', minPerMile: '' },
-      platforms: [
-        { id: 'spark', name: 'Spark Driver', alias: '', zone: '', connected: false },
-        { id: 'doordash', name: 'DoorDash', alias: '', zone: '', connected: false },
-        { id: 'ubereats', name: 'Uber Eats', alias: '', zone: '', connected: false }
-      ]
-    };
+    let pendingEmail = "";
 
-    let state = loadState();
-    let mapInstance = null;
-    let userMarker = null;
-    let watchId = null;
-
-    function cloneDefaultState() {
-      return {
-        sessionUser: null,
-        rules: { minPayout: '', minPerMile: '' },
-        platforms: DEFAULT_STATE.platforms.map(p => ({ ...p }))
-      };
+    function setStatus(msg, type = "") {
+      statusEl.textContent = msg;
+      statusEl.className = `status ${type}`.trim();
     }
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return cloneDefaultState();
-        const parsed = JSON.parse(raw);
-        const base = cloneDefaultState();
-        return {
-          ...base,
-          ...parsed,
-          rules: { ...base.rules, ...(parsed.rules || {}) },
-          platforms: base.platforms.map(def => {
-            const saved = (parsed.platforms || []).find(p => p.id === def.id);
-            return saved ? { ...def, ...saved } : def;
-          })
-        };
-      } catch {
-        return cloneDefaultState();
-      }
+    function showDashboard(driver) {
+      driverNameEl.textContent = driver.full_name || "Panel de Conductor";
+      driverEmailEl.textContent = driver.email;
+      authView.classList.add("hidden");
+      dashboardView.classList.remove("hidden");
     }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    function showAuth() {
+      dashboardView.classList.add("hidden");
+      authView.classList.remove("hidden");
+      verifyForm.classList.add("hidden");
+      requestForm.classList.remove("hidden");
+      codeInput.value = "";
+      setStatus("");
     }
 
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
-    }
-
-    function goToView(viewName) {
-      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-      document.getElementById(`view-${viewName}`).classList.add('active');
-      document.getElementById('bottom-nav').classList.toggle('visible', viewName === 'app');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function handleLogin(e) {
-      e.preventDefault();
-      const user = document.getElementById('login-user').value.trim() || 'Conductor';
-      state.sessionUser = user;
-      saveState();
-      openApp(user);
-      showToast(`Sesión iniciada como ${user}`);
-    }
-
-    function openApp(userLabel) {
-      document.getElementById('session-label').textContent = `Sesión: ${userLabel || state.sessionUser || 'Invitado'}`;
-      goToView('app');
-      renderAll();
-    }
-
-    function logout() {
-      stopGPS();
-      state.sessionUser = null;
-      saveState();
-      goToView('landing');
-      showToast('Sesión cerrada');
-    }
-
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-      document.getElementById(`tab-${tabName}`).classList.add('active');
-
-      document.querySelectorAll('.nav-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.tab === tabName);
+    async function postFunction(url, payload) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify(payload),
       });
 
-      if (tabName === 'mapa') {
-        initMapIfNeeded();
-        setTimeout(() => mapInstance && mapInstance.invalidateSize(), 120);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "No se pudo completar la solicitud");
       }
+      return data;
     }
 
-    function renderLandingLogos() {
-      const box = document.getElementById('landing-logos');
-      box.innerHTML = state.platforms.map(p => `
-        <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:14px; padding:12px; text-align:center;">
-          <div style="display:flex; justify-content:center; margin-bottom:6px;">${SVG_LOGOS[p.id]}</div>
-          <div style="font-size:12px; font-weight:600;">${p.name}</div>
-        </div>
-      `).join('');
-    }
-
-    function renderPlatforms() {
-      const connectedCount = state.platforms.filter(p => p.connected).length;
-      document.getElementById('connected-counter').innerHTML = `${connectedCount} / ${state.platforms.length}<br>Conectadas`;
-
-      const list = document.getElementById('platforms-list');
-      list.innerHTML = state.platforms.map(p => `
-        <div class="card">
-          <div class="platform-top">
-            <div class="platform-brand">
-              <div class="logo-box">${SVG_LOGOS[p.id]}</div>
-              <div>
-                <div class="platform-name">${p.name}</div>
-                <div class="platform-meta">${p.alias ? p.alias : 'Sin credenciales configuradas'}</div>
-                <div class="platform-zone">${p.zone ? `Zona: ${p.zone}` : 'Zona sin asignar'}</div>
-              </div>
-            </div>
-            <span class="pill-status ${p.connected ? 'connected' : ''}">
-              ${p.connected ? 'Conectado' : 'Desconectado'}
-            </span>
-          </div>
-          <div class="row">
-            <button class="btn" onclick="openConfigModal('${p.id}')">Configurar</button>
-            <button class="btn ${p.connected ? 'btn-danger-soft' : 'btn-emerald-soft'}" onclick="togglePlatform('${p.id}')">
-              ${p.connected ? 'Desactivar' : 'Activar Cuenta'}
-            </button>
-          </div>
-        </div>
-      `).join('');
-
-      document.getElementById('credentials-summary').innerHTML = state.platforms.map(p => `
-        <div style="padding:10px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <strong>${p.name}</strong>
-            <div class="topbar-sub">${p.alias || 'Pendiente de configurar'}</div>
-          </div>
-          <button class="btn btn-sm" onclick="openConfigModal('${p.id}')">Editar</button>
-        </div>
-      `).join('');
-    }
-
-    function togglePlatform(id) {
-      const p = state.platforms.find(item => item.id === id);
-      if (!p) return;
-      p.connected = !p.connected;
-      saveState();
-      renderPlatforms();
-      showToast(`${p.name}: ${p.connected ? 'activada' : 'desactivada'}`);
-    }
-
-    function openConfigModal(id) {
-      const p = state.platforms.find(item => item.id === id);
-      if (!p) return;
-      document.getElementById('modal-platform-id').value = p.id;
-      document.getElementById('modal-platform-title').textContent = p.name;
-      document.getElementById('modal-alias').value = p.alias || '';
-      document.getElementById('modal-zone').value = p.zone || '';
-      document.getElementById('config-modal').classList.add('open');
-    }
-
-    function closeConfigModal() {
-      document.getElementById('config-modal').classList.remove('open');
-    }
-
-    function savePlatformConfig(e) {
+    requestForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const id = document.getElementById('modal-platform-id').value;
-      const p = state.platforms.find(item => item.id === id);
-      if (!p) return;
-      p.alias = document.getElementById('modal-alias').value.trim();
-      p.zone = document.getElementById('modal-zone').value.trim();
-      saveState();
-      closeConfigModal();
-      renderPlatforms();
-      showToast(`Guardado ${p.name}`);
-    }
+      const email = emailInput.value.trim().toLowerCase();
+      if (!email) return;
 
-    function saveRules() {
-      state.rules.minPayout = document.getElementById('rule-min-payout').value;
-      state.rules.minPerMile = document.getElementById('rule-min-per-mile').value;
-      saveState();
-      showToast('Reglas guardadas');
-    }
+      btnRequest.disabled = true;
+      setStatus("Verificando lista blanca y enviando código...");
 
-    function resetLocalData() {
-      stopGPS();
-      localStorage.removeItem(STORAGE_KEY);
-      state = cloneDefaultState();
-      goToView('landing');
-      renderAll();
-      showToast('Datos locales restablecidos');
-    }
-
-    function initMapIfNeeded() {
-      if (mapInstance || typeof L === 'undefined') return;
-      mapInstance = L.map('map').setView([7.7669, -72.2258], 13);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; OpenStreetMap'
-      }).addTo(mapInstance);
-    }
-
-    function toggleGPS() {
-      if (watchId !== null) {
-        stopGPS();
-        return;
+      try {
+        await postFunction(REQUEST_OTP_URL, { email });
+        pendingEmail = email;
+        requestForm.classList.add("hidden");
+        verifyForm.classList.remove("hidden");
+        codeInput.focus();
+        setStatus(`Código enviado a ${email}. Revisa bandeja o spam.`, "ok");
+      } catch (err) {
+        setStatus(err.message, "err");
+      } finally {
+        btnRequest.disabled = false;
       }
-      if (!navigator.geolocation) {
-        showToast('Geolocalización no soportada');
-        return;
+    });
+
+    verifyForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const code = codeInput.value.trim();
+      if (!pendingEmail || !code) return;
+
+      btnVerify.disabled = true;
+      setStatus("Validando código OTP...");
+
+      try {
+        const data = await postFunction(VERIFY_OTP_URL, { email: pendingEmail, code });
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(data.driver));
+        showDashboard(data.driver);
+      } catch (err) {
+        setStatus(err.message, "err");
+      } finally {
+        btnVerify.disabled = false;
       }
-      initMapIfNeeded();
-      document.getElementById('gps-status').textContent = 'Buscando señal GPS...';
-      document.getElementById('btn-gps').textContent = 'Detener GPS';
+    });
 
-      watchId = navigator.geolocation.watchPosition(
-        pos => {
-          const { latitude, longitude, accuracy } = pos.coords;
-          document.getElementById('gps-status').textContent = 'GPS activo';
-          document.getElementById('gps-coords').textContent =
-            `Lat: ${latitude.toFixed(5)} | Lng: ${longitude.toFixed(5)} | Precisión: ±${Math.round(accuracy)} m`;
+    btnBack.addEventListener("click", () => {
+      pendingEmail = "";
+      verifyForm.classList.add("hidden");
+      requestForm.classList.remove("hidden");
+      codeInput.value = "";
+      setStatus("");
+    });
 
-          if (!userMarker) {
-            userMarker = L.circleMarker([latitude, longitude], {
-              radius: 9,
-              color: '#00f0d0',
-              fillColor: '#10b981',
-              fillOpacity: 0.9
-            }).addTo(mapInstance);
-          } else {
-            userMarker.setLatLng([latitude, longitude]);
-          }
-          mapInstance.setView([latitude, longitude], 16);
-        },
-        err => {
-          document.getElementById('gps-status').textContent = `Error GPS: ${err.message}`;
-          stopGPS();
-        },
-        { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
-      );
-    }
+    btnLogout.addEventListener("click", () => {
+      sessionStorage.removeItem(SESSION_KEY);
+      pendingEmail = "";
+      emailInput.value = "";
+      showAuth();
+    });
 
-    function stopGPS() {
-      if (watchId !== null) {
-        navigator.geolocation.clearWatch(watchId);
-        watchId = null;
+    // Restaurar sesión solo si ya fue validada por verify-otp en esta pestaña
+    const saved = sessionStorage.getItem(SESSION_KEY);
+    if (saved) {
+      try {
+        showDashboard(JSON.parse(saved));
+      } catch {
+        sessionStorage.removeItem(SESSION_KEY);
+        showAuth();
       }
-      const btn = document.getElementById('btn-gps');
-      if (btn) btn.textContent = 'Activar GPS';
-      const status = document.getElementById('gps-status');
-      if (status) status.textContent = 'GPS detenido';
     }
-
-    function renderAll() {
-      renderLandingLogos();
-      renderPlatforms();
-      document.getElementById('rule-min-payout').value = state.rules.minPayout || '';
-      document.getElementById('rule-min-per-mile').value = state.rules.minPerMile || '';
-      document.getElementById('session-label').textContent = `Sesión: ${state.sessionUser || 'Invitado'}`;
-    }
-
-    renderAll();
   </script>
 </body>
 </html>
